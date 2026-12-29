@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presensi GPS Semester - STISIP Syamsul'Ulum</title>
+    <!-- Library baca file Excel (.xlsx/.xls/.csv) dan Word (.docx) di browser -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+    <style>
+        :root {
+            --navy-bg: #0f172a;
+            --navy-surface: #172554;
+            --navy-card: #1e293b;
+            --primary: #1d4ed8;
+            --primary-light: #3b82f6;
+            --success: #16a34a;
+            --warning: #ca8a04;
+            --danger: #dc2626;
+            --info: #0284c7;
+            --bg: #0b132b;
+            --card: #ffffff;
+            --text: #0f172a;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background: linear-gradient(160deg, #070d1f 0%, #0f172a 55%, #172554 100%);
+            min-height: 100vh;
+            color: var(--text);
+            margin: 0;
+            padding: 16px;
+        }
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            background: var(--card);
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 12px 30px rgba(2, 6, 23, 0.45);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            border-bottom: 3px solid var(--navy-surface);
+            padding-bottom: 15px;
+            margin-bottom: 18px;
+        }
+        header h1 { margin: 0; color: var(--navy-surface); font-size: 22px; text-transform: uppercase; letter-spacing: 1px; }
+        header p { margin: 5px 0 0; color: #475569; font-size: 14px; }
+
+        /* Bar Pilihan Kelas & Semester Aktif */
+        .class-switcher {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+        }
+        .switcher-group { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        .class-switcher label { font-size: 13px; font-weight: 700; color: #93c5fd; margin-right: 6px; }
+        .class-switcher select {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #3b82f6;
+            background: #1e293b;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* Navigasi Tab */
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid #cbd5e1; padding-bottom: 10px; }
+        .tab-btn { flex: 1; padding: 11px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; background: #e2e8f0; color: #334155; transition: 0.2s; font-size: 14px; }
+        .tab-btn.active { background: var(--navy-surface); color: white; }
+
+        /* Info Banner */
+        .info-card { background: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 8px; margin-bottom: 20px; }
+        .info-card h3 { margin: 0 0 10px; color: var(--navy-surface); font-size: 16px; }
+        .status-banner { padding: 12px 15px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; font-size: 14px; }
+        .status-open { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .status-closed { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+        /* Form Grid */
+        .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 4px; color: #475569; }
+        .form-group input, .form-group select { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; background: #fff; }
+
+        /* Upload Box */
+        .upload-box { background: #eff6ff; border: 1px dashed #93c5fd; border-radius: 8px; padding: 12px 14px; margin-bottom: 15px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+        .upload-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .upload-hint { font-size: 12px; color: #475569; width: 100%; margin-top: 2px; line-height: 1.5; }
+
+        /* Area Tap Mahasiswa */
+        .tap-box { text-align: center; padding: 25px 15px; border: 2px dashed var(--primary-light); border-radius: 12px; background: #eff6ff; margin-bottom: 20px; }
+        .tap-box select { max-width: 380px; width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #93c5fd; margin-bottom: 15px; font-size: 15px; }
+        .btn-tap { background: var(--success); color: white; border: none; padding: 14px 28px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 6px rgba(22,163,74,0.2); }
+        .btn-tap:disabled { background: #94a3b8; cursor: not-allowed; box-shadow: none; }
+        #gpsLog { margin-top: 15px; font-size: 13px; color: #334155; }
+
+        /* Tabel */
+        .table-wrapper { overflow-x: auto; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 13px; }
+        th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+        th { background-color: var(--navy-surface); color: white; }
+
+        /* Tombol */
+        .btn { padding: 9px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; transition: 0.2s; }
+        .btn:hover { opacity: 0.92; }
+        .btn-primary { background: var(--navy-surface); color: white; }
+        .btn-info { background: var(--info); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; padding: 5px 8px; font-size: 12px; }
+        .btn-danger-outline { background: var(--danger); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+
+        /* Login Admin */
+        .login-box { max-width: 380px; margin: 30px auto; padding: 25px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; text-align: center; }
+        .hidden { display: none !important; }
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; color: white; }
+        .badge-hadir { background: var(--success); }
+        .badge-terlambat { background: #d97706; }
+        .badge-izin { background: var(--primary-light); }
+        .badge-sakit { background: var(--warning); }
+        .badge-alfa { background: var(--danger); }
+        .badge-belum { background: #94a3b8; }
+        .pill-code { display: inline-block; padding: 2px 7px; border-radius: 5px; font-weight: 700; font-size: 11px; }
+        .pill-H { background: #dcfce7; color: #166534; }
+        .pill-T { background: #fef3c7; color: #92400e; }
+        .pill-I { background: #dbeafe; color: #1e40af; }
+        .pill-S { background: #fef9c3; color: #854d0e; }
+        .pill-A { background: #fee2e2; color: #991b1b; }
+        .pill-B { background: #e2e8f0; color: #475569; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Sistem Presensi GPS Multi-Kelas</h1>
+        <p>STISIP Syamsul'Ulum Sukabumi</p>
+    </header>
+
+    <!-- Pemilih Kelas & Semester Aktif -->
+    <div class="class-switcher">
+        <div class="switcher-group">
+            <div>
+                <label for="activeClassSelect">🏫 Kelas Aktif:</label>
+                <select id="activeClassSelect" onchange="changeActiveClass(this.value)"></select>
+            </div>
+            <div>
+                <label for="activeSemesterSelect">📅 Semester:</label>
+                <select id="activeSemesterSelect" onchange="changeActiveSemester(this.value)">
+                    <option value="Ganjil">Semester Ganjil</option>
+                    <option value="Genap">Semester Genap</option>
+                </select>
+            </div>
+        </div>
+        <div id="activeClassBadge" style="font-size: 13px; color: #cbd5e1;">-</div>
+    </div>
+
+    <!-- Navigasi Utama -->
+    <div class="tabs">
+        <button class="tab-btn active" id="tabMhsBtn" onclick="switchTab('mahasiswa')">📍 Tap Kehadiran Mahasiswa</button>
+        <button class="tab-btn" id="tabAdminBtn" onclick="switchTab('admin')">🔐 Menu Khusus Admin</button>
+    </div>
+
+    <!-- ==================== HALAMAN MAHASISWA ==================== -->
+    <div id="mahasiswaSection">
+        <div class="info-card">
+            <h3 id="displayMatkul">Mata Kuliah</h3>
+            <p style="margin: 0; font-size: 14px; color: #475569;">
+                Kelas: <strong id="displayKelas">-</strong> | 
+                Semester: <strong id="displaySemester">-</strong> | 
+                Pertemuan: <strong id="displayPertemuan">-</strong> | 
+                Jadwal: <strong id="displayJadwal">-</strong> | 
+                Batas Telat: <strong id="displayBatasTelat">-</strong> menit | 
+                Radius: <strong id="displayRadius">-</strong> m
+            </p>
+        </div>
+
+        <div id="scheduleBanner" class="status-banner">Memeriksa jadwal...</div>
+
+        <div class="tap-box">
+            <label for="selectMhs" style="display:block; font-weight:bold; margin-bottom:8px;">Pilih Nama / NPM Anda (1 Mahasiswa = 1x Tap, 1 Perangkat):</label>
+            <select id="selectMhs" onchange="updateTapButtonState()"></select>
+            <br>
+            <button class="btn-tap" id="btnTapGps" onclick="tapKehadiranGPS()">📍 Tap Hadir (Verifikasi GPS)</button>
+            <div id="gpsLog">Pastikan GPS/Lokasi HP aktif dan berada di lingkungan kampus.</div>
+        </div>
+
+        <div class="info-card">
+            <h3>Rekap Kehadiran Pertemuan Aktif (<span id="rekapMhsClassLabel">-</span> • <span id="rekapMhsSemLabel">-</span>)</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>NPM</th>
+                            <th>Nama Mahasiswa</th>
+                            <th>Status</th>
+                            <th>Waktu Tap & Jarak</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mhsRekapBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== HALAMAN ADMIN ==================== -->
+    <div id="adminSection" class="hidden">
+        <!-- Form Login Admin -->
+        <div id="adminLoginBox" class="login-box">
+            <h3 style="margin-top:0; color:var(--navy-surface);">Login Admin / Dosen</h3>
+            <div class="form-group" style="margin-bottom: 15px; text-align:left;">
+                <label>Sandi Admin (Default: admin123)</label>
+                <input type="password" id="adminPasswordInput" placeholder="Masukkan sandi admin...">
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="loginAdmin()">Masuk ke Panel Admin</button>
+        </div>
+
+        <!-- Panel Utama Admin -->
+        <div id="adminPanel" class="hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
+                <h3 style="margin:0; color:var(--navy-surface);">Panel Pengaturan Admin — <span id="adminCurrentClassTitle">-</span> (<span id="adminCurrentSemTitle">-</span>)</h3>
+                <button class="btn btn-danger" onclick="logoutAdmin()">Keluar Admin</button>
+            </div>
+
+            <!-- Manajemen Kelas Baru / Hapus Kelas -->
+            <div class="info-card">
+                <h3>0. Tambah / Kelola Kelas Terpisah</h3>
+                <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
+                    <div class="form-group" style="flex:1; min-width:200px; margin-bottom:0;">
+                        <label>Nama Kelas Baru (Contoh: IAN-A / Semester I)</label>
+                        <input type="text" id="newClassNameInput" placeholder="Masukkan nama kelas baru...">
+                    </div>
+                    <button class="btn btn-info" onclick="createNewClass()">+ Buat Kelas Baru</button>
+                    <button class="btn btn-danger-outline" onclick="deleteCurrentClass()">🗑️ Hapus Kelas Ini</button>
+                </div>
+            </div>
+
+            <!-- Pengaturan Jadwal, Batas Telat, Semester & Koordinat GPS Kampus -->
+            <div class="info-card">
+                <h3>1. Input Jadwal, Batas Telat, Semester & Titik GPS Kelas Ini</h3>
+                <div class="settings-grid">
+                    <div class="form-group">
+                        <label>Mata Kuliah</label>
+                        <input type="text" id="adminMatkul">
+                    </div>
+                    <div class="form-group">
+                        <label>Label Kelas</label>
+                        <input type="text" id="adminKelas">
+                    </div>
+                    <div class="form-group">
+                        <label>Semester (Ganjil / Genap)</label>
+                        <select id="adminSemester">
+                            <option value="Ganjil">Ganjil</option>
+                            <option value="Genap">Genap</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Pertemuan Ke- (1 - 16)</label>
+                        <input type="number" min="1" max="20" id="adminPertemuan">
+                    </div>
+                    <div class="form-group">
+                        <label>Hari Jadwal Kuliah</label>
+                        <select id="adminHari">
+                            <option value="1">Senin</option>
+                            <option value="2">Selasa</option>
+                            <option value="3">Rabu</option>
+                            <option value="4">Kamis</option>
+                            <option value="5">Jumat</option>
+                            <option value="6">Sabtu</option>
+                            <option value="0">Minggu</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Jam Mulai - Selesai</label>
+                        <input type="text" id="adminJam" placeholder="Contoh: 14:00 - 15:30 WIB">
+                    </div>
+                    <div class="form-group">
+                        <label>Batas Telat Masuk (Menit)</label>
+                        <input type="number" min="0" max="180" id="adminBatasTelat" placeholder="Contoh: 15">
+                    </div>
+                    <div class="form-group">
+                        <label>Latitude Kampus</label>
+                        <input type="number" step="any" id="adminLat">
+                    </div>
+                    <div class="form-group">
+                        <label>Longitude Kampus</label>
+                        <input type="number" step="any" id="adminLng">
+                    </div>
+                    <div class="form-group">
+                        <label>Radius Maksimal (Meter)</label>
+                        <input type="number" id="adminRadius">
+                    </div>
+                    <div class="form-group">
+                        <label>Ganti Sandi Admin (Global)</label>
+                        <input type="text" id="adminNewPass" placeholder="Kosongkan jika tetap">
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="saveAdminSettings()">💾 Simpan Pengaturan Kelas</button>
+                    <button class="btn btn-warning" onclick="useCurrentLocationForCampus()">📍 Gunakan Lokasi Saya Saat Ini sbg Kampus</button>
+                </div>
+            </div>
+
+            <!-- Kelola Mahasiswa -->
+            <div class="info-card">
+                <h3>2. Input & Kelola Mahasiswa (<span id="adminMhsClassLabel">-</span> • Semester <span id="adminMhsSemLabel">-</span>)</h3>
+
+                <!-- Upload Data Mahasiswa (.xlsx, .xls, .csv, .docx, .txt) -->
+                <div class="upload-box">
+                    <div class="upload-controls">
+                        <input type="file" id="uploadFileInput" accept=".xlsx,.xls,.csv,.docx,.txt" style="font-size:13px;">
+                        <button class="btn btn-info" onclick="uploadStudentsFile()">📤 Import dari Excel / Word</button>
+                        <button class="btn" style="background:#e2e8f0; color:#1e293b;" onclick="downloadTemplateCSV()">📄 Unduh Template CSV</button>
+                    </div>
+                    <div class="upload-hint">
+                        Mendukung <strong>MS Excel (.xlsx, .xls, .csv)</strong> dan <strong>MS Word (.docx)</strong>. Pastikan memuat <strong>NPM</strong> dan <strong>Nama Lengkap</strong>. Data tersimpan per kelas & semester.
+                    </div>
+                </div>
+
+                <!-- Tambah Satuan Mahasiswa -->
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:15px;">
+                    <input type="text" id="newNpm" placeholder="NPM" style="padding:8px; border:1px solid #cbd5e1; border-radius:6px; width:150px;">
+                    <input type="text" id="newName" placeholder="Nama Lengkap Mahasiswa" style="padding:8px; border:1px solid #cbd5e1; border-radius:6px; flex:1; min-width:200px;">
+                    <button class="btn btn-primary" onclick="addStudent()">+ Tambah Mahasiswa</button>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>NPM</th>
+                                <th>Nama</th>
+                                <th>Status Pertemuan Ini</th>
+                                <th>Keterangan GPS</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button class="btn btn-info" onclick="nextMeetingInSemester()">⏭️ Kunci Pertemuan & Lanjut Pertemuan Berikutnya</button>
+                        <button class="btn btn-warning" onclick="resetAttendance()">🔄 Reset Pertemuan Aktif Ini</button>
+                        <button class="btn btn-danger-outline" onclick="resetSemesterRekap()">🗑️ Reset Rekap 1 Semester</button>
+                    </div>
+                    <button class="btn btn-success" onclick="exportSemesterCSV()">⬇ Ekspor Rekap 1 Semester (CSV)</button>
+                </div>
+            </div>
+
+            <!-- Rekap Absensi 1 Semester (Ganjil / Genap) per Kelas -->
+            <div class="info-card">
+                <h3>3. Rekap Absensi 1 Semester (<span id="semesterRekapTitle">-</span>)</h3>
+                <p style="margin:0 0 8px; font-size:13px; color:#475569;">
+                    Keterangan kode pertemuan: <strong>H</strong> = Hadir, <strong>T</strong> = Terlambat, <strong>I</strong> = Izin, <strong>S</strong> = Sakit, <strong>A</strong> = Alfa, <strong>B</strong> = Belum. Rekap terpisah per kelas dan per semester (Ganjil / Genap).
+                </p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead id="semesterMatrixHead"></thead>
+                        <tbody id="semesterMatrixBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const namaHari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    const STORAGE_KEY = "stisip_gps_semester_v3";
+    const DEVICE_KEY = "stisip_gps_device_id_v1";
+
+    function getDeviceToken() {
+        let token = localStorage.getItem(DEVICE_KEY);
+        if (!token) {
+            token = "DEV-" + Math.random().toString(36).slice(2, 10).toUpperCase() + "-" + Date.now().toString(36).toUpperCase();
+            localStorage.setItem(DEVICE_KEY, token);
+        }
+        return token;
+    }
+
+    const currentDeviceToken = getDeviceToken();
+
+    function createEmptySemesterStore() {
+        return {
+            currentMeeting: 1,
+            meetings: {} // key: "1", ... -> { tanggal, deviceLocks: { [deviceToken]: npm }, rows: [{ npm, name, status, info, tappedByDevice }] }
+        };
+    }
+
+    function createDefaultClass(id, kelasLabel, matkul, hari, jam, batasTelatMenit, defaultStudents) {
+        const cls = {
+            id,
+            matkul,
+            kelas: kelasLabel,
+            activeSemester: "Ganjil",
+            hari,
+            jam,
+            batasTelatMenit: typeof batasTelatMenit === "number" ? batasTelatMenit : 15,
+            lat: -6.917464,
+            lng: 106.927727,
+            radius: 150,
+            students: (defaultStudents || []).map(s => ({ ...s })),
+            semesters: {
+                Ganjil: createEmptySemesterStore(),
+                Genap: createEmptySemesterStore()
+            }
+        };
+        ensureMeetingInitialized(cls, "Ganjil", 1);
+        return cls;
+    }
+
+    let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+        password: "admin123",
+        activeClassId: "kelas_pian_c",
+        classes: [
+            createDefaultClass(
+                "kelas_pian_c",
+                "IAN-C / Semester I",
+                "Pengantar Ilmu Administrasi Negara",
+                2,
+                "14:00 - 15:30 WIB",
+                15,
+                [
+                    { npm: "2401001", name: "Ahmad Fauzi", status: "Belum", info: "-" },
+                    { npm: "2401002", name: "Siti Rahmawati", status: "Belum", info: "-" },
+                    { npm: "2401003", name: "Budi Santoso", status: "Belum", info: "-" }
+                ]
+            ),
+            createDefaultClass(
+                "kelas_pian_a",
+                "IAN-A / Semester I",
+                "Pengantar Ilmu Administrasi Negara",
+                1,
+                "08:00 - 09:30 WIB",
+                15,
+                [
+                    { npm: "2402001", name: "Rina Marlina", status: "Belum", info: "-" },
+                    { npm: "2402002", name: "Dedi Kurniawan", status: "Belum", info: "-" }
+                ]
+            )
+        ]
+    };
+
+    if (!Array.isArray(appState.classes) || appState.classes.length === 0) {
+        appState.classes = [createDefaultClass("kelas_default", "IAN-C / Semester I", "Pengantar Ilmu Administrasi Negara", 2, "14:00 - 15:30 WIB", 15, [])];
+        appState.activeClassId = appState.classes[0].id;
+    }
+
+    let isAdminLoggedIn = false;
+
+    function getActiveClass() {
+        let cls = appState.classes.find(c => c.id === appState.activeClassId) || appState.classes[0];
+        appState.activeClassId = cls.id;
+        if (!cls.activeSemester || !["Ganjil", "Genap"].includes(cls.activeSemester)) cls.activeSemester = "Ganjil";
+        if (typeof cls.batasTelatMenit !== "number" || isNaN(cls.batasTelatMenit) || cls.batasTelatMenit < 0) {
+            cls.batasTelatMenit = 15;
+        }
+        if (!cls.semesters) cls.semesters = {};
+        if (!cls.semesters.Ganjil) cls.semesters.Ganjil = createEmptySemesterStore();
+        if (!cls.semesters.Genap) cls.semesters.Genap = createEmptySemesterStore();
+        if (!Array.isArray(cls.students)) cls.students = [];
+        return cls;
+    }
+
+    function getSemesterStore(cls, semName = null) {
+        const targetSem = semName || cls.activeSemester || "Ganjil";
+        if (!cls.semesters[targetSem]) cls.semesters[targetSem] = createEmptySemesterStore();
+        if (!cls.semesters[targetSem].currentMeeting || cls.semesters[targetSem].currentMeeting < 1) {
+            cls.semesters[targetSem].currentMeeting = 1;
+        }
+        if (!cls.semesters[targetSem].meetings) cls.semesters[targetSem].meetings = {};
+        return cls.semesters[targetSem];
+    }
+
+    function ensureMeetingInitialized(cls, semName, meetingNum) {
+        const store = getSemesterStore(cls, semName);
+        const key = String(meetingNum);
+        if (!store.meetings[key]) {
+            store.meetings[key] = {
+                tanggal: new Date().toLocaleDateString("id-ID"),
+                deviceLocks: {},
+                rows: cls.students.map(s => ({
+                    npm: s.npm,
+                    name: s.name,
+                    status: "Belum",
+                    info: "-",
+                    tappedByDevice: null
+                }))
+            };
+        } else {
+            if (!store.meetings[key].deviceLocks) store.meetings[key].deviceLocks = {};
+            const existingMap = new Map(store.meetings[key].rows.map(r => [r.npm.toLowerCase(), r]));
+            store.meetings[key].rows = cls.students.map(s => {
+                const prev = existingMap.get(s.npm.toLowerCase());
+                return prev
+                    ? {
+                        npm: s.npm,
+                        name: s.name,
+                        status: prev.status,
+                        info: prev.info,
+                        tappedByDevice: prev.tappedByDevice || null
+                    }
+                    : { npm: s.npm, name: s.name, status: "Belum", info: "-", tappedByDevice: null };
+            });
+        }
+        return store.meetings[key];
+    }
+
+    function syncActiveMeetingToStudents(cls) {
+        const store = getSemesterStore(cls);
+        const meetingObj = ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+        const rowMap = new Map(meetingObj.rows.map(r => [r.npm.toLowerCase(), r]));
+        cls.students.forEach(s => {
+            const r = rowMap.get(s.npm.toLowerCase());
+            if (r) {
+                s.status = r.status;
+                s.info = r.info;
+            }
+        });
+    }
+
+    function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function parseStartTimeMinutes(jamStr) {
+        if (!jamStr) return null;
+        const match = String(jamStr).match(/(\d{1,2})[:.](\d{2})/);
+        if (!match) return null;
+        const hours = parseInt(match[1], 10);
+        const mins = parseInt(match[2], 10);
+        if (hours < 0 || hours > 23 || mins < 0 || mins > 59) return null;
+        return hours * 60 + mins;
+    }
+
+    function evaluateLateStatus(jamStr, batasTelatMenit, nowDate = new Date()) {
+        const startMins = parseStartTimeMinutes(jamStr);
+        if (startMins === null) {
+            return { isLate: false, lateMinutes: 0, deadlineLabel: "-" };
+        }
+        const deadlineMins = startMins + (Number(batasTelatMenit) || 0);
+        const currentMins = nowDate.getHours() * 60 + nowDate.getMinutes();
+
+        const dlHour = String(Math.floor((deadlineMins % 1440) / 60)).padStart(2, "0");
+        const dlMin = String((deadlineMins % 1440) % 60).padStart(2, "0");
+        const deadlineLabel = `${dlHour}:${dlMin} WIB`;
+
+        if (currentMins > deadlineMins) {
+            return { isLate: true, lateMinutes: currentMins - deadlineMins, deadlineLabel };
+        }
+        return { isLate: false, lateMinutes: 0, deadlineLabel };
+    }
+
+    function checkTapEligibility(cls, meetingObj, student) {
+        const today = new Date().getDay();
+        if (today !== cls.hari) {
+            return { allowed: false, reason: `Presensi hanya dibuka pada hari ${namaHari[cls.hari]}.` };
+        }
+        if (!student) {
+            return { allowed: false, reason: "Pilih nama/NPM Anda terlebih dahulu." };
+        }
+
+        const mRow = meetingObj.rows.find(r => r.npm.toLowerCase() === student.npm.toLowerCase());
+        const alreadyTappedStudent = mRow && (mRow.tappedByDevice || ["Hadir", "Hadir (Terlambat)"].includes(mRow.status));
+        if (alreadyTappedStudent) {
+            return {
+                allowed: false,
+                reason: `NPM ${student.npm} (${student.name}) sudah melakukan tap kehadiran 1 kali pada pertemuan ini.`
+            };
+        }
+
+        const lockedNpmForDevice = meetingObj.deviceLocks[currentDeviceToken];
+        if (lockedNpmForDevice && lockedNpmForDevice.toLowerCase() !== student.npm.toLowerCase()) {
+            const lockedStudent = cls.students.find(s => s.npm.toLowerCase() === lockedNpmForDevice.toLowerCase());
+            const lockedName = lockedStudent ? `${lockedStudent.npm} - ${lockedStudent.name}` : lockedNpmForDevice;
+            return {
+                allowed: false,
+                reason: `Perangkat ini sudah digunakan untuk tap kehadiran atas nama ${lockedName} pada pertemuan ini. Tidak bisa tap untuk orang lain.`
+            };
+        }
+
+        return { allowed: true, reason: "Siap tap kehadiran (1x per mahasiswa & 1x per perangkat)." };
+    }
+
+    function updateTapButtonState() {
+        const cls = getActiveClass();
+        const store = getSemesterStore(cls);
+        const meetingObj = ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+        const idx = document.getElementById('selectMhs').value;
+        const btnTap = document.getElementById('btnTapGps');
+        const log = document.getElementById('gpsLog');
+
+        const today = new Date().getDay();
+        if (today !== cls.hari) {
+            btnTap.disabled = true;
+            return;
+        }
+
+        const lockedNpmForDevice = meetingObj.deviceLocks[currentDeviceToken];
+        if (lockedNpmForDevice) {
+            const lockedStudent = cls.students.find(s => s.npm.toLowerCase() === lockedNpmForDevice.toLowerCase());
+            const label = lockedStudent ? `${lockedStudent.npm} - ${lockedStudent.name}` : lockedNpmForDevice;
+            btnTap.disabled = true;
+            log.innerHTML = `<span style="color:#991b1b; font-weight:bold;">🔒 Perangkat ini sudah terkunci pada ${label} untuk Pertemuan Ke-${store.currentMeeting} (tidak bisa tap untuk mahasiswa lain).</span>`;
+            return;
+        }
+
+        if (idx === "") {
+            btnTap.disabled = false;
+            log.innerHTML = "Pilih nama/NPM Anda lalu tekan <strong>Tap Hadir</strong> (1 mahasiswa hanya bisa 1 kali tap di 1 perangkat).";
+            return;
+        }
+
+        const student = cls.students[idx];
+        const check = checkTapEligibility(cls, meetingObj, student);
+        if (!check.allowed) {
+            btnTap.disabled = true;
+            log.innerHTML = `<span style="color:#991b1b; font-weight:bold;">🔒 ${check.reason}</span>`;
+        } else {
+            btnTap.disabled = false;
+            log.innerHTML = `✅ Siap melakukan tap 1 kali untuk <strong>${student.npm} - ${student.name}</strong>.`;
+        }
+    }
+
+    function renderClassSwitcher() {
+        const cls = getActiveClass();
+        const store = getSemesterStore(cls);
+        ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+        syncActiveMeetingToStudents(cls);
+
+        const clsSelect = document.getElementById("activeClassSelect");
+        clsSelect.innerHTML = "";
+        appState.classes.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.id;
+            opt.textContent = `${item.kelas} — ${item.matkul}`;
+            if (item.id === cls.id) opt.selected = true;
+            clsSelect.appendChild(opt);
+        });
+
+        const semSelect = document.getElementById("activeSemesterSelect");
+        semSelect.value = cls.activeSemester;
+
+        const totalRecordedMeetings = Object.keys(store.meetings).length;
+        document.getElementById("activeClassBadge").textContent =
+            `Semester ${cls.activeSemester} • Pertemuan Ke-${store.currentMeeting} • Batas Telat ${cls.batasTelatMenit} mnt (${totalRecordedMeetings} pertemuan)`;
+    }
+
+    function changeActiveClass(classId) {
+        appState.activeClassId = classId;
+        saveState();
+        renderClassSwitcher();
+        renderMahasiswaView();
+        if (isAdminLoggedIn) {
+            loadAdminForm();
+            renderAdminTable();
+            renderSemesterMatrix();
+        }
+    }
+
+    function changeActiveSemester(semValue) {
+        const cls = getActiveClass();
+        cls.activeSemester = semValue === "Genap" ? "Genap" : "Ganjil";
+        const store = getSemesterStore(cls);
+        ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+        syncActiveMeetingToStudents(cls);
+        saveState();
+        renderClassSwitcher();
+        renderMahasiswaView();
+        if (isAdminLoggedIn) {
+            loadAdminForm();
+            renderAdminTable();
+            renderSemesterMatrix();
+        }
+    }
+
+    function createNewClass() {
+        const nameInput = document.getElementById("newClassNameInput");
+        const kelasLabel = nameInput.value.trim();
+        if (!kelasLabel) return alert("Masukkan nama kelas baru terlebih dahulu.");
+
+        const active = getActiveClass();
+        const newId = "kelas_" + Date.now();
+        const newCls = createDefaultClass(newId, kelasLabel, active.matkul || "Mata Kuliah Baru", active.hari, active.jam, active.batasTelatMenit, []);
+        newCls.activeSemester = active.activeSemester;
+        newCls.lat = active.lat;
+        newCls.lng = active.lng;
+        newCls.radius = active.radius;
+
+        appState.classes.push(newCls);
+        appState.activeClassId = newId;
+        nameInput.value = "";
+        saveState();
+
+        renderClassSwitcher();
+        renderMahasiswaView();
+        loadAdminForm();
+        renderAdminTable();
+        renderSemesterMatrix();
+        alert(`Kelas "${kelasLabel}" berhasil dibuat dengan rekap semester terpisah.`);
+    }
+
+    function deleteCurrentClass() {
+        if (appState.classes.length <= 1) {
+            return alert("Minimal harus ada 1 kelas yang tersisa.");
+        }
+        const active = getActiveClass();
+        if (!confirm(`Hapus kelas "${active.kelas}" beserta seluruh data semester Ganjil & Genapnya?`)) return;
+
+        appState.classes = appState.classes.filter(c => c.id !== active.id);
+        appState.activeClassId = appState.classes[0].id;
+        saveState();
+
+        renderClassSwitcher();
+        renderMahasiswaView();
+        loadAdminForm();
+        renderAdminTable();
+        renderSemesterMatrix();
+    }
+
+    function switchTab(tab) {
+        document.getElementById('tabMhsBtn').classList.toggle('active', tab === 'mahasiswa');
+        document.getElementById('tabAdminBtn').classList.toggle('active', tab === 'admin');
+        document.getElementById('mahasiswaSection').classList.toggle('hidden', tab !== 'mahasiswa');
+        document.getElementById('adminSection').classList.toggle('hidden', tab !== 'admin');
+        if (tab === 'mahasiswa') renderMahasiswaView();
+    }
+
+    function loginAdmin() {
+        const input = document.getElementById('adminPasswordInput').value;
+        if (input === appState.password) {
+            isAdminLoggedIn = true;
+            document.getElementById('adminLoginBox').classList.add('hidden');
+            document.getElementById('adminPanel').classList.remove('hidden');
+            document.getElementById('adminPasswordInput').value = "";
+            loadAdminForm();
+            renderAdminTable();
+            renderSemesterMatrix();
+        } else {
+            alert("Sandi Admin salah!");
+        }
+    }
+
+    function logoutAdmin() {
+        isAdminLoggedIn = false;
+        document.getElementById('adminLoginBox').classList.remove('hidden');
+        document.getElementById('adminPanel').classList.add('hidden');
+    }
+
+    function loadAdminForm() {
+        const cls = getActiveClass();
+        const store = getSemesterStore(cls);
+        document.getElementById("adminCurrentClassTitle").textContent = cls.kelas;
+        document.getElementById("adminCurrentSemTitle").textContent = `Semester ${cls.activeSemester}`;
+        document.getElementById("adminMhsClassLabel").textContent = cls.kelas;
+        document.getElementById("adminMhsSemLabel").textContent = cls.activeSemester;
+
+        document.getElementById('adminMatkul').value = cls.matkul;
+        document.getElementById('adminKelas').value = cls.kelas;
+        document.getElementById('adminSemester').value = cls.activeSemester;
+        document.getElementById('adminPertemuan').value = store.currentMeeting;
+        document.getElementById('adminHari').value = cls.hari;
+        document.getElementById('adminJam').value = cls.jam;
+        document.getElementById('adminBatasTelat').value = cls.batasTelatMenit;
+        document.getElementById('adminLat').value = cls.lat;
+        document.getElementById('adminLng').value = cls.lng;
+        document.getElementById('adminRadius').value = cls.radius;
+    }
+
+    function saveAdminSettings() {
+        const cls = getActiveClass();
+        cls.matkul = document.getElementById('adminMatkul').value.trim() || "Mata Kuliah";
+        cls.kelas = document.getElementById('adminKelas').value.trim() || "Kelas";
+        cls.activeSemester = document.getElementById('adminSemester').value === "Genap" ? "Genap" : "Ganjil";
+
+        const store = getSemesterStore(cls);
+        const targetMeeting = Math.max(1, parseInt(document.getElementById('adminPertemuan').value) || 1);
+        store.currentMeeting = targetMeeting;
+        ensureMeetingInitialized(cls, cls.activeSemester, targetMeeting);
+        syncActiveMeetingToStudents(cls);
+
+        cls.hari = parseInt(document.getElementById('adminHari').value);
+        cls.jam = document.getElementById('adminJam').value.trim();
+        const rawBatas = parseInt(document.getElementById('adminBatasTelat').value, 10);
+        cls.batasTelatMenit = isNaN(rawBatas) || rawBatas < 0 ? 0 : rawBatas;
+        cls.lat = parseFloat(document.getElementById('adminLat').value);
+        cls.lng = parseFloat(document.getElementById('adminLng').value);
+        cls.radius = parseInt(document.getElementById('adminRadius').value) || 100;
+
+        const newPass = document.getElementById('adminNewPass').value.trim();
+        if (newPass) {
+            appState.password = newPass;
+            document.getElementById('adminNewPass').value = "";
+        }
+
+        saveState();
+        renderClassSwitcher();
+        loadAdminForm();
+        renderMahasiswaView();
+        renderAdminTable();
+        renderSemesterMatrix();
+        alert(`Pengaturan kelas "${cls.kelas}" (Batas telat: ${cls.batasTelatMenit} menit) berhasil disimpan!`);
+    }
+
+    function useCurrentLocationForCampus() {
+        if (!navigator.geolocation) return alert("Browser tidak mendukung GPS.");
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                document.getElementById('adminLat').value = pos.coords.latitude.toFixed(6);
+                document.getElementById('adminLng').value = pos.coords.longitude.toFixed(6);
+                alert("Koordinat lokasi Anda saat ini berhasil diambil! Jangan lupa klik 'Simpan Pengaturan Kelas'.");
+            },
+            (err) => alert("Gagal mengambil lokasi: " + err.message),
+            { enableHighAccuracy: true }
+        );
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371e3;
+        const rad = Math.PI / 180;
+        const dLat = (lat2 - lat1) * rad;
+        const dLon = (lon2 - lon1) * rad;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat1 * rad) * Math.cos(lat2 * rad) *
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return Math.round(R * c);
+    }
+
+    function tapKehadiranGPS() {
+        const cls = getActiveClass();
+        const store = getSemesterStore(cls);
+        const meetingObj = ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+        const idx = document.getElementById('selectMhs').value;
+        const log = document.getElementById('gpsLog');
+
+        if (idx === "") return alert("Silakan pilih nama Anda terlebih dahulu.");
+        const student = cls.students[idx];
+        const eligibility = checkTapEligibility(cls, meetingObj, student);
+        if (!eligibility.allowed) {
+            log.innerHTML = `<span style="color:var(--danger); font-weight:bold;">❌ ${eligibility.reason}</span>`;
+            updateTapButtonState();
+            return;
+        }
+
+        if (!navigator.geolocation) {
+            log.innerHTML = "<span style='color:red;'>Browser Anda tidak mendukung fitur GPS.</span>";
+            return;
+        }
+
+        log.innerHTML = "🔄 Mendeteksi lokasi GPS dan memverifikasi keaslian sinyal...";
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const { latitude, longitude, accuracy } = position.coords;
+
+                if (accuracy === 0 || accuracy === 1 || accuracy > 500) {
+                    log.innerHTML = `<span style="color:var(--danger); font-weight:bold;">⚠️ Ditolak! Terindikasi anomali sinyal GPS / Fake GPS (Akurasi: ${Math.round(accuracy)}m). Harap matikan aplikasi Mock Location.</span>`;
+                    return;
+                }
+
+                const distance = calculateDistance(latitude, longitude, cls.lat, cls.lng);
+
+                if (distance > cls.radius) {
+                    log.innerHTML = `<span style="color:var(--danger); font-weight:bold;">❌ Di luar jangkauan! Jarak Anda ${distance} meter dari titik kampus (Maksimal: ${cls.radius} meter).</span>`;
+                    return;
+                }
+
+                // Cek ulang lock tepat sebelum menyimpan
+                const recheck = checkTapEligibility(cls, meetingObj, student);
+                if (!recheck.allowed) {
+                    log.innerHTML = `<span style="color:var(--danger); font-weight:bold;">❌ ${recheck.reason}</span>`;
+                    updateTapButtonState();
+                    return;
+                }
+
+                const now = new Date();
+                const timeNow = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                const lateCheck = evaluateLateStatus(cls.jam, cls.batasTelatMenit, now);
+
+                if (lateCheck.isLate) {
+                    student.status = "Hadir (Terlambat)";
+                    student.info = `P${store.currentMeeting} • ${timeNow} WIB (Terlambat ${lateCheck.lateMinutes} mnt, ${distance}m)`;
+                } else {
+                    student.status = "Hadir";
+                    student.info = `P${store.currentMeeting} • ${timeNow} WIB (Tepat waktu, ${distance}m)`;
+                }
+
+                meetingObj.tanggal = now.toLocaleDateString("id-ID");
+                meetingObj.deviceLocks[currentDeviceToken] = student.npm;
+
+                const mRow = meetingObj.rows.find(r => r.npm.toLowerCase() === student.npm.toLowerCase());
+                if (mRow) {
+                    mRow.status = student.status;
+                    mRow.info = student.info;
+                    mRow.tappedByDevice = currentDeviceToken;
+                }
+
+                saveState();
+
+                if (lateCheck.isLate) {
+                    log.innerHTML = `<span style="color:#b45309; font-weight:bold;">⏰ Tercatat HADIR (TERLAMBAT ${lateCheck.lateMinutes} menit) untuk ${student.name}. Tap berikutnya dikunci (1x per mahasiswa & 1x per perangkat).</span>`;
+                } else {
+                    log.innerHTML = `<span style="color:var(--success); font-weight:bold;">✅ Berhasil! ${student.name} tercatat HADIR. Tap berikutnya dikunci (1x per mahasiswa & 1x per perangkat).</span>`;
+                }
+
+                renderMahasiswaView();
+                if (isAdminLoggedIn) {
+                    renderAdminTable();
+                    renderSemesterMatrix();
+                }
+            },
+            (error) => {
+                log.innerHTML = `<span style="color:var(--danger);">❌ Gagal mengakses GPS: ${error.message}. Pastikan izin lokasi diaktifkan.</span>`;
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+    }
+
+    function getStatusBadgeClass(status) {
+        if (status === "Hadir (Terlambat)") return "badge-terlambat";
+        const clean = String(status || "belum").toLowerCase();
+        return `badge-${clean}`;
+    }
+
+    function renderMahasiswaView() {
+        const cls = getActiveClass();
+        const store = getSemesterStore(cls);
+        ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+        syncActiveMeetingToStudents(cls);
+
+        const latePreview = evaluateLateStatus(cls.jam, cls.batasTelatMenit, new Date());
+
+        document.getElementById('displayMatkul').innerText = cls.matkul;
+        document.getElementById('displayKelas').innerText = cls.kelas;
+        document.getElementById('displaySemester').innerText = cls.activeSemester;
+        document.getElementById('displayPertemuan').innerText = `Ke-${store.currentMeeting}`;
+        document.getElementById('displayJadwal').innerText = `${namaHari[cls.hari]}, ${cls.jam}`;
+        document.getElementById('displayBatasTelat').innerText = cls.batasTelatMenit;
+        document.getElementById('displayRadius').innerText = cls.radius;
+        document.getElementById('rekapMhsClassLabel').innerText = cls.kelas;
+        document.getElementById('rekapMhsSemLabel').innerText = `Semester ${cls.activeSemester} • Pertemuan ${store.currentMeeting}`;
+
+        const today = new Date().getDay();
+        const banner = document.getElementById('scheduleBanner');
+
+        if (today === cls.hari) {
+            banner.className = "status-banner status-open";
+            const extraInfo = latePreview.deadlineLabel !== "-"
+                ? ` • Batas telat: ${cls.batasTelatMenit} mnt (s.d. ${latePreview.deadlineLabel}) • 1x Tap/Mahasiswa & 1x/Perangkat.`
+                : ` • Batas telat: ${cls.batasTelatMenit} mnt • 1x Tap/Mahasiswa & 1x/Perangkat.`;
+            banner.innerText = `🟢 ABSENSI DIBUKA — Hari ini ${namaHari[today]} sesuai jadwal kelas ${cls.kelas}${extraInfo}`;
+        } else {
+            banner.className = "status-banner status-closed";
+            banner.innerText = `🔒 ABSENSI TERKUNCI — Hari ini ${namaHari[today]}. Presensi kelas ${cls.kelas} hanya dibuka hari ${namaHari[cls.hari]}.`;
+        }
+
+        const select = document.getElementById('selectMhs');
+        const currentVal = select.value;
+        select.innerHTML = `<option value="">-- Pilih Mahasiswa (${cls.kelas}) --</option>`;
+        cls.students.forEach((s, i) => {
+            const alreadyDone = ["Hadir", "Hadir (Terlambat)"].includes(s.status);
+            const suffix = alreadyDone ? " [Sudah Tap]" : "";
+            select.innerHTML += `<option value="${i}">${s.npm} - ${s.name}${suffix}</option>`;
+        });
+        select.value = currentVal;
+
+        const tbody = document.getElementById('mhsRekapBody');
+        tbody.innerHTML = "";
+        if (cls.students.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b;">Belum ada data mahasiswa pada kelas ${cls.kelas}.</td></tr>`;
+        } else {
+            cls.students.forEach((s, i) => {
+                const badgeClass = getStatusBadgeClass(s.status);
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${s.npm}</td>
+                        <td>${s.name}</td>
+                        <td><span class="badge ${badgeClass}">${s.status}</span></td>
+                        <td>${s.info}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        updateTapButtonState();
+    }
+
+    function renderAdminTable() {
+        const cls = getActiveClass();
+        const store = getSemesterStore(cls);
+        ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+        syncActiveMeetingToStudents(cls);
+
+        const tbody = document.getElementById('adminTableBody');
+        tbody.innerHTML = "";
+        if (cls.students.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#64748b;">Belum ada data mahasiswa pada kelas ini. Silakan tambah manual atau impor dari Excel / Word.</td></tr>`;
+            return;
+        }
+        cls.students.forEach((s, i) => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>${s.npm}</td>
+                    <td>${s.name}</td>
+                    <td>
+                        <select onchange="updateStatusManual(${i}, this.value)" style="padding:4px; border-radius:4px;">
+                            <option value="Belum" ${s.status === 'Belum' ? 'selected' : ''}>Belum</option>
+                            <option value="Hadir" ${s.status === 'Hadir' ? 'selected' : ''}>Hadir</option>
+                            <option value="Hadir (Terlambat)" ${s.status === 'Hadir (Terlambat)' ? 'selected' : ''}>Hadir (Terlambat)</option>
+                            <option value="Izin" ${s.status === 'Izin' ? 'selected' : ''}>Izin</option>
+                            <option value="Sakit" ${s.status === 'Sakit' ? 'selected' : ''}>Sakit</option>
+                            <option value="Alfa" ${s.status === 'Alfa' ? 'selected' : ''}>Alfa</option>
+                        </select>
+                    </td>
+                    <td>${s.info}</td>
+                    <td><button class="btn btn-danger" onclick="deleteStudent(${i})">Hapus</button></td>
+                </tr>
+            `;
+        });
+    }
+
+    function addStudent() {
+        const cls = getActiveClass();
+        const npm = document.getElementById('newNpm').value.trim();
+        const name = document.getElementById('newName').value.trim();
+        if (!npm || !name) return alert("Isi NPM dan Nama Mahasiswa!");
+        if (cls.students.some(s => s.npm.toLowerCase() === npm.toLowerCase())) {
+            return alert("NPM sudah terdaftar di kelas ini.");
+        }
+        cls.students.push({ npm, name, status: "Belum", info: "-" });
+        ["Ganjil", "Genap"].forEach(sem => {
+            const st = getSemesterStore(cls, sem);
+            Object.values(st.meetings).forEach(mObj => {
+                if (!mObj.rows.some(r => r.npm.toLowerCase() === npm.toLowerCase())) {
+                    mObj.rows.push({ npm, name, status: "Belum", info: "-", tappedByDevice: null });
+                }
+            });
+        });
+
+        document.getElementById('newNpm').value = "";
+        document.getElementById('newName').value = "";
+        saveState();
+        renderClassSwitcher();
+        renderAdminTable();
+        renderSemesterMatrix();
+        renderMahasiswaView();
+    }
+
+    function isHeaderRow(col1, col2) {
+        return /^(no|npm|nim|no\s*induk|id)$/i.test(col1) && /^(nama|nama\s*mahasiswa|mahasiswa|nama\s*lengkap)$/i.test(col2);
+    }
+
+    function appendParsedStudent(cls, npm, name) {
+        const cleanNpm = String(npm || "").trim();
+        const cleanName = String(name || "").trim();
+        if (!cleanNpm || !cleanName) return "invalid";
+        if (/^(no|npm|nim)$/i.test(cleanNpm) && /^(nama|nama\s*mahasiswa|mahasiswa)$/i.test(cleanName)) return "header";
+        const exists = cls.students.some(s => s.npm.toLowerCase() === cleanNpm.toLowerCase());
+        if (exists) return "duplicate";
+
+        cls.students.push({ npm: cleanNpm, name: cleanName, status: "Belum", info: "-" });
+        ["Ganjil", "Genap"].forEach(sem => {
+            const st = getSemesterStore(cls, sem);
+            Object.values(st.meetings).forEach(mObj => {
+                if (!mObj.rows.some(r => r.npm.toLowerCase() === cleanNpm.toLowerCase())) {
+                    mObj.rows.push({ npm: cleanNpm, name: cleanName, status: "Belum", info: "-", tappedByDevice: null });
+                }
+            });
+        });
+        return "added";
+    }
+
+    function parseRowsToStudents(cls, rows) {
+        let added = 0;
+        let duplicates = 0;
+
+        rows.forEach((row, rIdx) => {
+            if (!Array.isArray(row)) return;
+            const cells = row.map(c => String(c ?? "").trim()).filter(c => c !== "");
+            if (cells.length < 2) return;
+
+            let npm = cells[0];
+            let name = cells.slice(1).join(" ").trim();
+
+            if (/^\d{1,3}$/.test(cells[0]) && cells.length >= 3 && /^\d{4,}$/.test(cells[1])) {
+                npm = cells[1];
+                name = cells.slice(2).join(" ").trim();
+            }
+
+            if (rIdx === 0 && isHeaderRow(npm, name)) return;
+
+            const res = appendParsedStudent(cls, npm, name);
+            if (res === "added") added++;
+            else if (res === "duplicate") duplicates++;
+        });
+
+        return { added, duplicates };
+    }
+
+    function parseTextLinesToStudents(cls, text) {
+        let added = 0;
+        let duplicates = 0;
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+
+        lines.forEach((line, idx) => {
+            let parts = line.split(/[,;\t]/).map(p => p.replace(/^"|"$/g, '').trim()).filter(Boolean);
+
+            if (parts.length < 2) {
+                const dashMatch = line.match(/^([A-Za-z0-9._-]+)\s*[-–—|:]\s*(.+)$/);
+                if (dashMatch) {
+                    parts = [dashMatch[1], dashMatch[2]];
+                } else {
+                    const spaceMatch = line.match(/^(\d{5,})\s+(.+)$/);
+                    if (spaceMatch) parts = [spaceMatch[1], spaceMatch[2]];
+                }
+            }
+
+            if (parts.length < 2) return;
+            if (idx === 0 && isHeaderRow(parts[0], parts[1])) return;
+
+            const res = appendParsedStudent(cls, parts[0], parts.slice(1).join(" "));
+            if (res === "added") added++;
+            else if (res === "duplicate") duplicates++;
+        });
+
+        return { added, duplicates };
+    }
+
+    async function uploadStudentsFile() {
+        const cls = getActiveClass();
+        const fileInput = document.getElementById('uploadFileInput');
+        const file = fileInput.files[0];
+        if (!file) return alert("Pilih file Excel (.xlsx/.xls/.csv), Word (.docx), atau .txt terlebih dahulu!");
+
+        const fileName = file.name.toLowerCase();
+
+        try {
+            let result = { added: 0, duplicates: 0 };
+
+            if (fileName.endsWith(".xlsx") || fileName.endsWith(".xls") || fileName.endsWith(".csv")) {
+                if (typeof XLSX === "undefined") {
+                    return alert("Library pembaca Excel belum termuat. Periksa koneksi internet Anda lalu muat ulang halaman.");
+                }
+                const buffer = await file.arrayBuffer();
+                const workbook = XLSX.read(buffer, { type: "array" });
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+                const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+                result = parseRowsToStudents(cls, rows);
+            } else if (fileName.endsWith(".docx")) {
+                if (typeof mammoth === "undefined") {
+                    return alert("Library pembaca Word belum termuat. Periksa koneksi internet Anda lalu muat ulang halaman.");
+                }
+                const buffer = await file.arrayBuffer();
+                const htmlRes = await mammoth.convertToHtml({ arrayBuffer: buffer });
+                const tempDiv = document.createElement("div");
+                tempDiv.innerHTML = htmlRes.value;
+
+                const docRows = tempDiv.querySelectorAll("table tr");
+                if (docRows.length > 0) {
+                    const tableData = [];
+                    docRows.forEach(tr => {
+                        const cols = Array.from(tr.querySelectorAll("th, td")).map(td => td.innerText.trim());
+                        tableData.push(cols);
+                    });
+                    result = parseRowsToStudents(cls, tableData);
+                } else {
+                    const plainText = tempDiv.innerText || "";
+                    result = parseTextLinesToStudents(cls, plainText);
+                }
+            } else {
+                const text = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = e => resolve(e.target.result);
+                    reader.onerror = reject;
+                    reader.readAsText(file, "UTF-8");
+                });
+                result = parseTextLinesToStudents(cls, text);
+            }
+
+            saveState();
+            renderClassSwitcher();
+            renderAdminTable();
+            renderSemesterMatrix();
+            renderMahasiswaView();
+            fileInput.value = "";
+            alert(`Import ke kelas "${cls.kelas}" (Semester ${cls.activeSemester}) selesai: ${result.added} mahasiswa ditambahkan${result.duplicates > 0 ? `, ${result.duplicates} NPM duplikat dilewati` : ""}.`);
+        } catch (err) {
+            alert("Gagal membaca file: " + err.message);
+        }
+    }
+
+    function downloadTemplateCSV() {
+        const template = "NPM,Nama Lengkap Mahasiswa\n2401001,Ahmad Fauzi\n2401002,Siti Rahmawati\n2401003,Budi Santoso\n";
+        const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "Template_Mahasiswa_STISIP.csv";
+        link.click();
+    }
+
+    function updateStatusManual(idx, newStatus) {
+        const cls = getActiveClass();
+        const store = getSemesterStore(cls);
+        const meetingObj = ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+
+        const student = cls.students[idx];
+        student.status = newStatus;
+        student.info = `P${store.currentMeeting} • Diubah manual oleh Admin`;
+
+        const mRow = meetingObj.rows.find(r => r.npm.toLowerCase() === student.npm.toLowerCase());
+        if (mRow) {
+            mRow.status = student.status;
+            mRow.info = student.info;
+            if (newStatus === "Belum") {
+                mRow.tappedByDevice = null;
+                Object.keys(meetingObj.deviceLocks).forEach(devKey => {
+                    if (meetingObj.deviceLocks[devKey].toLowerCase() === student.npm.toLowerCase()) {
+                        delete meetingObj.deviceLocks[devKey];
+                    }
+                });
+            }
+        }
+
+        saveState();
+        renderMahasiswaView();
+        renderSemesterMatrix();
+    }
+
+    function deleteStudent(idx) {
+        const cls = getActiveClass();
+        const target = cls.students[idx];
+        if (!target) return;
+        if (!confirm(`Hapus ${target.name} dari kelas ${cls.kelas}?`)) return;
+
+        cls.students.splice(idx, 1);
+        ["Ganjil", "Genap"].forEach(sem => {
+            const st = getSemesterStore(cls, sem);
+            Object.values(st.meetings).forEach(mObj => {
+                mObj.rows = mObj.rows.filter(r => r.npm.toLowerCase() !== target.npm.toLowerCase());
+                if (mObj.deviceLocks) {
+                    Object.keys(mObj.deviceLocks).forEach(devKey => {
+                        if (mObj.deviceLocks[devKey].toLowerCase() === target.npm.toLowerCase()) {
+                            delete mObj.deviceLocks[devKey];
+                        }
+                    });
+                }
+            });
+        });
+
+        saveState();
+        renderClassSwitcher();
+        renderAdminTable();
+        renderSemesterMatrix();
+        renderMahasiswaView();
+    }
+
+    function nextMeetingInSemester() {
+        const cls = getActiveClass();
+        const store = getSemesterStore(cls);
+        if (!confirm(`Selesaikan Pertemuan Ke-${store.currentMeeting} pada Semester ${cls.activeSemester} dan lanjut ke Pertemuan Ke-${store.currentMeeting + 1}?`)) return;
+
+        ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+        store.currentMeeting += 1;
+        ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+        syncActiveMeetingToStudents(cls);
+
+        saveState();
+        renderClassSwitcher();
+        loadAdminForm();
+        renderAdminTable();
+        renderSemesterMatrix();
+        renderMahasiswaView();
+        alert(`Sekarang aktif di Semester ${cls.activeSemester} — Pertemuan Ke-${store.currentMeeting}.`);
+    }
+
+    function resetAttendance() {
+        const cls = getActiveClass();
+        const store = getSemesterStore(cls);
+        if (!confirm(`Reset status kehadiran dan kunci tap Pertemuan Ke-${store.currentMeeting} (Semester ${cls.activeSemester}, kelas ${cls.kelas}) menjadi 'Belum'?`)) return;
+
+        const meetingObj = ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+        meetingObj.deviceLocks = {};
+        meetingObj.rows.forEach(r => { r.status = "Belum"; r.info = "-"; r.tappedByDevice = null; });
+        syncActiveMeetingToStudents(cls);
+
+        saveState();
+        renderAdminTable();
+        renderSemesterMatrix();
+        renderMahasiswaView();
+    }
+
+    function resetSemesterRekap() {
+        const cls = getActiveClass();
+        const store = getSemesterStore(cls);
+        if (!confirm(`Reset SELURUH rekap pertemuan pada Semester ${cls.activeSemester} untuk kelas "${cls.kelas}"?`)) return;
+
+        store.currentMeeting = 1;
+        store.meetings = {};
+        ensureMeetingInitialized(cls, cls.activeSemester, 1);
+        syncActiveMeetingToStudents(cls);
+
+        saveState();
+        renderClassSwitcher();
+        loadAdminForm();
+        renderAdminTable();
+        renderSemesterMatrix();
+        renderMahasiswaView();
+    }
+
+    function statusCode(status) {
+        if (status === "Hadir") return "H";
+        if (status === "Hadir (Terlambat)") return "T";
+        if (status === "Izin") return "I";
+        if (status === "Sakit") return "S";
+        if (status === "Alfa") return "A";
+        return "B";
+    }
+
+    function getSortedMeetingKeys(store) {
+        const keys = Object.keys(store.meetings || {}).map(Number).filter(n => !isNaN(n)).sort((a, b) => a - b);
+        if (keys.length === 0) keys.push(store.currentMeeting || 1);
+        return keys;
+    }
+
+    function renderSemesterMatrix() {
+        const cls = getActiveClass();
+        const store = getSemesterStore(cls);
+        ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+
+        document.getElementById("semesterRekapTitle").textContent =
+            `${cls.kelas} • Semester ${cls.activeSemester} • ${cls.matkul} • Batas Telat: ${cls.batasTelatMenit} mnt`;
+
+        const meetingNums = getSortedMeetingKeys(store);
+        const thead = document.getElementById("semesterMatrixHead");
+        const tbody = document.getElementById("semesterMatrixBody");
+
+        let headHtml = `<tr><th>No</th><th>NPM</th><th>Nama Mahasiswa</th>`;
+        meetingNums.forEach(num => {
+            headHtml += `<th style="text-align:center;">P${num}</th>`;
+        });
+        headHtml += `<th style="text-align:center;">H</th><th style="text-align:center;">T</th><th style="text-align:center;">I</th><th style="text-align:center;">S</th><th style="text-align:center;">A</th><th style="text-align:center;">B</th></tr>`;
+        thead.innerHTML = headHtml;
+
+        tbody.innerHTML = "";
+        if (cls.students.length === 0) {
+            const colSpan = 9 + meetingNums.length;
+            tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; color:#64748b;">Belum ada data mahasiswa pada kelas ini.</td></tr>`;
+            return;
+        }
+
+        cls.students.forEach((student, idx) => {
+            let counts = { H: 0, T: 0, I: 0, S: 0, A: 0, B: 0 };
+            let cellsHtml = `<td>${idx + 1}</td><td>${student.npm}</td><td>${student.name}</td>`;
+
+            meetingNums.forEach(num => {
+                const mObj = store.meetings[String(num)];
+                const found = mObj && Array.isArray(mObj.rows)
+                    ? mObj.rows.find(r => r.npm.toLowerCase() === student.npm.toLowerCase())
+                    : null;
+                const code = statusCode(found ? found.status : "Belum");
+                counts[code]++;
+                cellsHtml += `<td style="text-align:center;"><span class="pill-code pill-${code}">${code}</span></td>`;
+            });
+
+            cellsHtml += `
+                <td style="text-align:center; font-weight:700; color:#166534;">${counts.H}</td>
+                <td style="text-align:center; font-weight:700; color:#b45309;">${counts.T}</td>
+                <td style="text-align:center; font-weight:700; color:#1e40af;">${counts.I}</td>
+                <td style="text-align:center; font-weight:700; color:#854d0e;">${counts.S}</td>
+                <td style="text-align:center; font-weight:700; color:#991b1b;">${counts.A}</td>
+                <td style="text-align:center; font-weight:700; color:#475569;">${counts.B}</td>
+            `;
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = cellsHtml;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function exportSemesterCSV() {
+        const cls = getActiveClass();
+        const store = getSemesterStore(cls);
+        ensureMeetingInitialized(cls, cls.activeSemester, store.currentMeeting);
+        const meetingNums = getSortedMeetingKeys(store);
+        const tanggalCetak = new Date().toLocaleDateString("id-ID");
+
+        let csv = `STISIP Syamsul'Ulum Sukabumi\n`;
+        csv += `Mata Kuliah,"${cls.matkul}"\n`;
+        csv += `Kelas,"${cls.kelas}"\n`;
+        csv += `Semester,"${cls.activeSemester}"\n`;
+        csv += `Batas Telat Masuk,"${cls.batasTelatMenit} menit"\n`;
+        csv += `Tanggal Rekap,"${tanggalCetak}"\n\n`;
+
+        const headerCols = ["No", "NPM", "Nama Mahasiswa", ...meetingNums.map(n => `P${n}`), "Hadir (H)", "Terlambat (T)", "Izin (I)", "Sakit (S)", "Alfa (A)", "Belum (B)"];
+        csv += headerCols.map(c => `"${c}"`).join(",") + "\n";
+
+        cls.students.forEach((student, idx) => {
+            let counts = { H: 0, T: 0, I: 0, S: 0, A: 0, B: 0 };
+            const meetCodes = meetingNums.map(num => {
+                const mObj = store.meetings[String(num)];
+                const found = mObj && Array.isArray(mObj.rows)
+                    ? mObj.rows.find(r => r.npm.toLowerCase() === student.npm.toLowerCase())
+                    : null;
+                const code = statusCode(found ? found.status : "Belum");
+                counts[code]++;
+                return code;
+            });
+
+            const rowCols = [
+                idx + 1,
+                student.npm,
+                student.name,
+                ...meetCodes,
+                counts.H,
+                counts.T,
+                counts.I,
+                counts.S,
+                counts.A,
+                counts.B
+            ];
+            csv += rowCols.map(val => `"${String(val).replace(/"/g, '""')}"`).join(",") + "\n";
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        const safeName = `${cls.kelas}_Semester_${cls.activeSemester}`.replace(/[^a-zA-Z0-9_-]+/g, "_");
+        link.href = URL.createObjectURL(blob);
+        link.download = `Rekap_Semester_${safeName}.csv`;
+        link.click();
+    }
+
+    renderClassSwitcher();
+    renderMahasiswaView();
+</script>
+
+</body>
+</html>
